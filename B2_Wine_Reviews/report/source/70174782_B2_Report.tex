@@ -1,0 +1,143 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[margin=1.45cm,top=1.4cm,bottom=1.5cm,columnsep=0.6cm]{geometry}
+\usepackage{booktabs,graphicx,amsmath,amssymb,hyperref,xcolor,titlesec}
+
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titlespacing*{\subsection}{0pt}{4pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\small\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+{\Large\bfseries Task B2: Predicting Wine Critic Scores from Tasting Notes and Metadata}\par\vspace{4pt}
+{\normalsize AbdulRafay \quad|\quad Roll No. 70174782 \quad|\quad Section A}\par\vspace{2pt}
+{\footnotesize Repository: \url{https://github.com/Rafay-techAI/AI_assign} \quad|\quad Instructor: Dr. Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{8pt}
+]
+
+\section{Introduction}
+Wine critic scores reflect both objective attributes (price, origin, grape variety, producer) and sensory evaluations written in tasting notes. We predicted WineEnthusiast critic scores (\texttt{points}, $80$--$100$) across $119{,}988$ de-duplicated reviews, comparing a mean baseline, Ridge regression, \texttt{SGDRegressor}, and LightGBM across metadata-only, text-only, and combined features. Combined Ridge regression achieved the best test performance ($\text{MAE}=1.1489$, $\text{RMSE}=1.4699$, $R^2=0.7741$), substantially outperforming metadata-only ($\text{RMSE}=2.3165$) and text-only ($\text{RMSE}=1.6632$).
+
+\section{Problem Statement}
+Given a wine review $\mathbf{x} = (\mathbf{x}_{\text{meta}}, \mathbf{x}_{\text{text}})$ comprising $\log(1+\text{price})$, categorical origin/producer metadata, and a free-text tasting note, we learn a regression function $f: \mathbf{x} \mapsto y \in [80, 100]$. Success is measured on a strictly de-duplicated test set using \textbf{MAE}, \textbf{RMSE}, and $R^2$.
+
+\section{Dataset Used}
+We use the \emph{Wine Reviews} dataset (\texttt{winemag-data-130k-v2.csv}) from Kaggle \cite{wine_ds}. From $129{,}971$ raw reviews across $13$ columns, we removed $9{,}983$ exact duplicate reviews (matching \texttt{description}, \texttt{title}, and \texttt{points}) \textbf{before} splitting, leaving $119{,}988$ unique reviews. Price is missing in $7.00\%$ of rows and \texttt{taster\_name} in $20.77\%$.
+
+\section{Dataset Statistics}
+Table~\ref{tab:b2_stats} summarises the de-duplicated dataset, and Figure~\ref{fig:b2_eda} illustrates the bell-shaped distribution of \texttt{points} ($88.44 \pm 3.09$), right-skewed \texttt{price} normalised by $\log(1+\text{price})$ ($r = 0.6169$ with \texttt{points}), and positive correlation between description length and score ($r = 0.5218$).
+
+\begin{table}[h]
+\centering
+\caption{Dataset statistics for Task B2.}
+\label{tab:b2_stats}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after de-duplication) & 119,988 (9,983 duplicates removed) \\
+Features (num / cat. / text) & 1 (\texttt{log\_price} + indicator) / 5 / 1 \\
+Target range / mean $\pm$ sd & 80--100 / 88.44 $\pm$ 3.09 \\
+Missing price (\%) & 7.00\% \\
+Top countries & US (50,457), France (20,353), Italy (17,940) \\
+Train / Val / Test (80 / 10 / 10) & 95,990 / 11,999 / 11,999 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b2_eda.png}
+\caption{Distribution of points, $\log(1+\text{price})$, points vs.\ $\log(1+\text{price})$, and mean description length.}
+\label{fig:b2_eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We compare a mean-prediction baseline (\texttt{DummyRegressor}), Ridge regression, \texttt{SGDRegressor}, and \texttt{LGBMRegressor}. Inside \texttt{ColumnTransformer}, \texttt{log\_price} uses median imputation with a binary missingness indicator and \texttt{StandardScaler(with\_mean=False)}; the five categoricals (\texttt{country}, \texttt{province}, \texttt{variety}, \texttt{winery}, \texttt{taster\_name}) use \texttt{OneHotEncoder(max\_categories=40)} grouping rare levels into an infrequent bucket; and \texttt{description} uses \texttt{TfidfVectorizer} (1--2 grams, $12{,}000$ features, \texttt{sublinear\_tf=True}).
+
+\subsection{Data Split Approach}
+After de-duplication, we apply an $80/10/10$ train/validation/test split (\texttt{random\_state=42}). All transformers fit strictly on the training split ($95{,}990$ rows); hyperparameters are tuned on validation RMSE ($11{,}999$ rows); and the test set ($11{,}999$ rows) is evaluated once.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:b2_params} lists the hyperparameter search spaces and validation-selected configurations.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter search space and selected values.}
+\label{tab:b2_params}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Ridge & $\alpha \in \{0.5, 1.0, 2.0, 5.0, 10.0\}$ & $\alpha = 1.0$ \\
+SGDRegressor & $\alpha \in \{10^{-5}, 10^{-4}, 5\times 10^{-4}\}$ & $\alpha = 10^{-5}$, max\_iter $=1000$ \\
+LightGBM & $n \in \{100, 150\}$, lr $=0.1$, depth $=8$ & $n = 150$, leaves $=31$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:b2_res} presents test-set MAE, RMSE, and $R^2$ across all models and all three ablations. Ridge on combined features wins across every metric ($\text{MAE}=1.1489$, $\text{RMSE}=1.4699$, $R^2=0.7741$). Figure~\ref{fig:b2_res} displays the residual plot and MAE per points band ($80$--$84$: $1.4940$; $85$--$89$: $1.0147$; $90$--$94$: $1.2032$; $95$--$100$: $1.9323$).
+
+\begin{table}[h]
+\centering
+\caption{Test-set results for every model and ablation (11,999 reviews).}
+\label{tab:b2_res}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Model} & \textbf{Feature Set} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} \\
+\midrule
+Mean Baseline & none & 2.5290 & 3.0923 & 0.0000 \\
+\midrule
+Ridge & metadata & 1.8312 & 2.3165 & 0.4388 \\
+SGDRegressor & metadata & 1.8630 & 2.3726 & 0.4113 \\
+LightGBM & metadata & 1.7710 & 2.2474 & 0.4718 \\
+\midrule
+Ridge & text & 1.3125 & 1.6632 & 0.7107 \\
+SGDRegressor & text & 2.0191 & 2.5840 & 0.3018 \\
+LightGBM & text & 1.5395 & 1.9526 & 0.6013 \\
+\midrule
+\textbf{Ridge} & \textbf{combined} & \textbf{1.1489} & \textbf{1.4699} & \textbf{0.7741} \\
+SGDRegressor & combined & 1.2362 & 1.6008 & 0.7320 \\
+LightGBM & combined & 1.3021 & 1.6684 & 0.7089 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b2_residuals_bands.png}
+\caption{Ridge residual plot (left) and MAE across points bands (right).}
+\label{fig:b2_res}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Value of tasting notes:} Beyond price and origin metadata ($\text{RMSE}=2.3165$, $R^2=0.4388$ for Ridge), tasting-note TF-IDF alone reaches $\text{RMSE}=1.6632$ ($R^2=0.7107$), and combining both cuts RMSE by $0.8466$ points ($2.3165 \rightarrow 1.4699$, $+0.3353$ $R^2$).
+
+\textbf{Ridge word coefficients:} Positive coefficients align with praise and ageing potential (\texttt{gorgeous} $+8.206$, \texttt{superb} $+8.037$, \texttt{beautiful} $+7.077$, \texttt{stunning} $+7.006$, \texttt{complex} $+6.537$), while negative weights capture faults (\texttt{lacks} $-5.869$, \texttt{odd} $-5.572$, \texttt{sour} $-4.783$, \texttt{puckering} $-4.475$, \texttt{volatile} $-4.193$).
+
+\textbf{Extreme-band errors \& regression to the mean:} MAE is lowest in the central $85$--$89$ ($1.015$) and $90$--$94$ ($1.203$) bands, but rises to $1.494$ ($80$--$84$) and $1.932$ ($95$--$100$). Under squared-error loss, predictions shrink towards the conditional mean ($88.44$), systematically over-predicting $80$--$82$ wines and under-predicting $95+$ wines.
+
+\textbf{De-duplication impact:} Without pre-split de-duplication, $1{,}808$ test descriptions would have appeared verbatim in training, artificially inflating $R^2$ and deflating test RMSE via memorisation.
+
+\section{Conclusion}
+Combined Ridge regression ($\alpha=1.0$) predicts WineEnthusiast scores with $1.1489$ MAE and $0.7741$ $R^2$, outperforming tree boosting on high-dimensional sparse text. Future work could fine-tune a pretrained transformer encoder to better capture subtle negations and extreme $95+$ scores.
+
+\section*{AI Use Disclosure}
+I used Antigravity (Google Gemini) for scaffolding the \texttt{ColumnTransformer} ablation pipeline and LaTeX report formatting. The notebook (\texttt{B2\_notebook.ipynb}) was executed top-to-bottom and all metrics were verified directly against cell outputs. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\bibitem{wine_ds} Z. Thoutt, ``Wine Reviews (WineEnthusiast),'' Kaggle, 2017. \url{https://www.kaggle.com/datasets/zynicide/wine-reviews}
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
