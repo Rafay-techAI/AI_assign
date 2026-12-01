@@ -1,0 +1,112 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[margin=1.45cm,top=1.4cm,bottom=1.5cm,columnsep=0.6cm]{geometry}
+\usepackage{booktabs,graphicx,amsmath,amssymb,hyperref,xcolor,titlesec}
+
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titlespacing*{\subsection}{0pt}{4pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\small\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+{\Large\bfseries Task C2: Abstractive Summarisation of BBC News Articles}\par\vspace{4pt}
+{\normalsize AbdulRafay \quad|\quad Roll No. 70174782 \quad|\quad Section A}\par\vspace{2pt}
+{\footnotesize Repository: \url{https://github.com/Rafay-techAI/AI_assign} \quad|\quad Instructor: Dr. Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{8pt}
+]
+
+\section{Introduction}
+Extreme abstractive summarisation requires synthesising a full news article into a single concise headline sentence without relying on extractive copying. On a $20\text{k}/1\text{k}/1\text{k}$ subset of BBC XSum articles, we compare an extractive \texttt{Lead-1} baseline, a custom-trained bidirectional GRU+Bahdanau attention model, and a fine-tuned \texttt{t5-small} Transformer using ROUGE-1/2/L and hallucination auditing. Fine-tuned \texttt{t5-small} achieves $29.39$ ROUGE-1, $8.33$ ROUGE-2, and $22.68$ ROUGE-L, outperforming both \texttt{Lead-1} ($16.76/1.62/12.36$) and the from-scratch GRU ($17.98/3.11/15.63$).
+
+\section{Problem Statement}
+Given a news article $\mathbf{x} = (x_1, \dots, x_T)$, we learn an abstractive summariser $p(\mathbf{y} \mid \mathbf{x})$ generating a single-sentence summary $\mathbf{y} = (y_1, \dots, y_S)$. Performance is evaluated on $1{,}000$ held-out test articles using \textbf{ROUGE-1}, \textbf{ROUGE-2}, and \textbf{ROUGE-L (F1)}.
+
+\section{Dataset Used}
+We use the \emph{XSum (Extreme Summarisation)} dataset from Hugging Face \cite{xsum} ($204{,}045$ train, $11{,}332$ val, $11{,}334$ test). Using fixed seed \texttt{42}, we drew $20{,}000$ training, $1{,}000$ validation, and $1{,}000$ test articles from the official BBC splits.
+
+\section{Dataset Statistics}
+Table~\ref{tab:c2_stats} reports article/summary lengths, compression ratio ($18.36\times$), and novel bigram percentage ($86.68\%$); Figure~\ref{fig:c2_eda} visualises the length distributions.
+
+\begin{table}[h]
+\centering
+\caption{Dataset statistics for Task C2.}
+\label{tab:c2_stats}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Train / Val / Test sampled & 20,000 / 1,000 / 1,000 \\
+Article words (mean / med / p95) & 369.9 / 295 / 920 \\
+Summary words (mean / med / p95) & 21.1 / 21 / 29 \\
+Compression ratio / Novel bigrams (\%) & 18.36$\times$ / 86.68\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c2_eda_lengths.png}
+\caption{XSum article and summary word-length distributions.}
+\label{fig:c2_eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We compare: (1) \texttt{Lead-1} (first sentence); (2) Model 1: bidirectional GRU+Bahdanau attention with $8\text{k}$ SentencePiece BPE (articles truncated to $400$ tokens, summaries to $40$ tokens, $5$ epochs); and (3) Model 2: fine-tuned \texttt{t5-small} ($3$ epochs, \texttt{lr=5e-5}, beam search $k=4$, \texttt{no\_repeat\_ngram\_size=3}).
+
+\subsection{Data Split Approach}
+Fixed-seed (\texttt{42}) subsampling from official splits; SentencePiece vocabulary fitted on the $20{,}000$ training articles only.
+
+\subsection{Parameter Settings}
+Hardware: Google Colab Tesla T4 GPU. Training time: Model 1 $7.48$ min (val loss $6.9921 \to 6.8302$), \texttt{t5-small} $42.47$ min (val loss $2.5927 \to 2.5159$).
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:c2_res} reports ROUGE-1/2/L F1 and average generated lengths; Figure~\ref{fig:c2_loss} compares training and validation loss curves.
+
+\begin{table}[h]
+\centering
+\caption{Test-set ROUGE F1 on 1,000 XSum articles.}
+\label{tab:c2_res}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{Avg Words} \\
+\midrule
+Baseline (\texttt{Lead-1}) & 16.76 & 1.62 & 12.36 & 21.10 \\
+Model 1 (GRU+Attention) & 17.98 & 3.11 & 15.63 & 21.12 \\
+Model 2 (\texttt{t5-small} FT) & 29.39 & 8.33 & 22.68 & 17.83 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c2_loss_curves.png}
+\caption{Training and validation loss for Model 1 (left) and \texttt{t5-small} (right).}
+\label{fig:c2_loss}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{(1) Why \texttt{Lead-1} Struggles:} Because $86.68\%$ of reference bigrams are novel and XSum headlines synthesise facts from across the body (with $18.36\times$ compression), copying the lead sentence yields only $1.62$ ROUGE-2.
+\textbf{(2) Hallucination Audit (20 Summaries):} Auditing $20$ \texttt{t5-small} test summaries against source articles revealed \textbf{$17/20$ ($85\%$)} contain factual hallucinations despite fluent syntax: entity/name swaps (e.g., ``David Allsop'' for Ryan Allsop, ``John MacLean'' for Steven MacLean, ``James Surman'' joining ``Norwich City'' instead of Bournemouth), invented contract lengths (``two-year deal''), wrong countries/entities (``US consul general'' for China, ``University of Catalonia''), and contradictions (e.g., stating a victim who died ``said she was giddy''). Only $2$--$3$ summaries (`[11]`, `[13]`, and partially `[20]`) were factually grounded.
+\textbf{(3) Truncation \& Repetition in Model 1:} Truncating articles at $400$ tokens cuts off tail facts ($95\text{th}$ percentile is $920$ words), while the GRU+Attention model without n-gram blocking collapses into repetitive function-word loops (e.g., \emph{``of the of the''}).
+
+\section{Conclusion}
+Fine-tuned \texttt{t5-small} nearly doubles ROUGE-1 ($16.76 \to 29.39$) and quintuples ROUGE-2 ($1.62 \to 8.33$) over \texttt{Lead-1} while generating fluent, concise ($17.83$-word) headlines. However, high XSum abstractiveness ($86.68\%$ novel bigrams) induces severe entity and numerical hallucinations ($17/20$ audited outputs), highlighting the need for factual consistency reranking or retrieval-grounded decoding in future work.
+
+\section*{AI Use Disclosure}
+I used Antigravity (Google Gemini) for scaffolding the GRU+attention summariser, \texttt{t5-small} fine-tuning loop, and LaTeX report template. All experiments, results, and hallucination audits were verified by running \texttt{C2\_notebook.ipynb} on Colab T4 GPU and inspecting cell outputs.
+
+\begin{thebibliography}{9}
+\bibitem{xsum} S. Narayan, S. B. Cohen, and M. Lapata, ``Don't give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization,'' \emph{EMNLP}, 2018.
+\bibitem{t5} C. Raffel et al., ``Exploring the limits of transfer learning with a unified text-to-text transformer,'' \emph{JMLR}, 2020.
+\end{thebibliography}
+
+\end{document}
