@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-101 ML Assignment — All 9 Models (AbdulRafay | 70174782)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --muted: #94a3b8; --text: #f8fafc; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); background: #0b1120; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+    .badge { padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.78rem; background: #1e293b; border: 1px solid var(--border); color: var(--accent); }
+    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 0.55rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .panel.active { display: block; }
+    h2 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+    .desc { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.65rem; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 0.2rem; }
+    input[type=number], textarea, input[type=file] { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.65rem; font-size: 0.9rem; }
+    textarea { min-height: 110px; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    button.secondary { background: #334155; color: var(--text); }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; overflow-x: auto; font-size: 0.88rem; color: #e2e8f0; margin: 0.75rem 0 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI-101 Machine Learning Assignment — Model Playground</h1>
+    <p>AbdulRafay | Roll No. 70174782 | Section A | University of Lahore</p>
+  </div>
+  <span class="badge" id="statusBadge">Checking backend...</span>
+</header>
+
+<main>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-target="A1">A1: Breast Cancer</button>
+    <button class="tab" data-target="A2">A2: Concrete Strength</button>
+    <button class="tab" data-target="A3">A3: Dry Beans</button>
+    <button class="tab" data-target="B1">B1: Fake Jobs</button>
+    <button class="tab" data-target="B2">B2: Wine Score</button>
+    <button class="tab" data-target="B3">B3: Clothing Rating</button>
+    <button class="tab" data-target="C1">C1: EN→UR NMT</button>
+    <button class="tab" data-target="C2">C2: XSum Summary</button>
+    <button class="tab" data-target="C3">C3: Image Caption</button>
+  </div>
+
+  <!-- A1 -->
+  <section id="A1" class="panel active">
+    <h2>A1: Breast Cancer Diagnosis (Random Forest, Threshold 0.26)</h2>
+    <p class="desc">Load a held-out Malignant or Benign tumour sample, or adjust any of the 30 Wisconsin features.</p>
+    <div class="actions">
+      <button class="secondary" onclick="fillA1('malignant')">Load Malignant Sample</button>
+      <button class="secondary" onclick="fillA1('benign')">Load Benign Sample</button>
+      <button onclick="runFeatures('A1', '/api/predict/a1')">Predict Diagnosis</button>
+    </div>
+    <div id="A1-grid" class="grid"></div>
+    <pre id="A1-out">Ready.</pre>
+  </section>
+
+  <!-- A2 -->
+  <section id="A2" class="panel">
+    <h2>A2: Concrete Compressive Strength (Gradient Boosting + Domain Features)</h2>
+    <p class="desc">Enter 8 mix ingredients + curing age (days); `water_cement_ratio` and `log_age` are computed automatically.</p>
+    <div class="actions">
+      <button class="secondary" onclick="fillSimple('A2')">Load Test Sample</button>
+      <button onclick="runFeatures('A2', '/api/predict/a2')">Predict Strength (MPa)</button>
+    </div>
+    <div id="A2-grid" class="grid"></div>
+    <pre id="A2-out">Ready.</pre>
+  </section>
+
+  <!-- A3 -->
+  <section id="A3" class="panel">
+    <h2>A3: Dry Bean Variety Recognition (StandardScaler + MLP)</h2>
+    <p class="desc">Classify 7 dry bean varieties from 16 geometric shape measurements.</p>
+    <div class="actions">
+      <button class="secondary" onclick="fillSimple('A3')">Load Test Sample</button>
+      <button onclick="runFeatures('A3', '/api/predict/a3')">Predict Bean Variety</button>
+    </div>
+    <div id="A3-grid" class="grid"></div>
+    <pre id="A3-out">Ready.</pre>
+  </section>
+
+  <!-- B1 -->
+  <section id="B1" class="panel">
+    <h2>B1: Fraudulent Job Postings (TF-IDF + LinearSVC)</h2>
+    <p class="desc">Paste a job title, description, and requirements to detect fraudulent postings.</p>
+    <textarea id="B1-text">Senior Python Engineer at established fintech company, 5 years experience required, full health benefits and 401k.</textarea>
+    <div class="actions">
+      <button class="secondary" onclick="document.getElementById('B1-text').value='WORK FROM HOME EARN $5000 WEEKLY NO EXPERIENCE NEEDED! Send bank details to claim starter kit immediately!'">Load Scam Sample</button>
+      <button onclick="runText('B1', '/api/predict/b1')">Check Job Posting</button>
+    </div>
+    <pre id="B1-out">Ready.</pre>
+  </section>
+
+  <!-- B2 -->
+  <section id="B2" class="panel">
+    <h2>B2: Wine Critic-Score Prediction (TF-IDF + Ridge)</h2>
+    <p class="desc">Enter a wine tasting description to predict the Wine Enthusiast score (80–100 scale).</p>
+    <textarea id="B2-text">Rich blackcurrant, cedar, and espresso aromas lead to a structured, full-bodied palate with velvety tannins and a long mineral finish.</textarea>
+    <div class="actions">
+      <button onclick="runText('B2', '/api/predict/b2')">Predict Wine Score</button>
+    </div>
+    <pre id="B2-out">Ready.</pre>
+  </section>
+
+  <!-- B3 -->
+  <section id="B3" class="panel">
+    <h2>B3: Women's Clothing Review Rating (TF-IDF + Balanced LogReg)</h2>
+    <p class="desc">Enter a customer review to predict the 1–5 star rating.</p>
+    <textarea id="B3-text">Absolutely love this dress! Soft fabric, flattering cut, and fits true to size.</textarea>
+    <div class="actions">
+      <button class="secondary" onclick="document.getElementById('B3-text').value='Terrible stitching, fabric ripped on the first wash, completely disappointed.'">Load 1-Star Sample</button>
+      <button onclick="runText('B3', '/api/predict/b3')">Predict Star Rating</button>
+    </div>
+    <pre id="B3-out">Ready.</pre>
+  </section>
+
+  <!-- C1 -->
+  <section id="C1" class="panel">
+    <h2>C1: English-to-Urdu Neural Machine Translation (HF Inference: opus-mt-en-ur)</h2>
+    <p class="desc">Requires <code>HF_TOKEN</code> in environment. Translates English sentences into Urdu script.</p>
+    <textarea id="C1-text">Education is the foundation of a strong and prosperous society.</textarea>
+    <div class="actions">
+      <button onclick="runText('C1', '/api/predict/c1')">Translate to Urdu</button>
+    </div>
+    <pre id="C1-out">Ready.</pre>
+  </section>
+
+  <!-- C2 -->
+  <section id="C2" class="panel">
+    <h2>C2: Extreme News Summarisation (HF Inference: t5-small)</h2>
+    <p class="desc">Requires <code>HF_TOKEN</code> in environment. Generates a concise headline summary.</p>
+    <textarea id="C2-text">Scientists in Spain are developing automated video-editing software to condense 90-minute football matches into short highlight reels by detecting crowd reactions, passes, and shots on goal without manual editing.</textarea>
+    <div class="actions">
+      <button onclick="runText('C2', '/api/predict/c2')">Generate Summary</button>
+    </div>
+    <pre id="C2-out">Ready.</pre>
+  </section>
+
+  <!-- C3 -->
+  <section id="C3" class="panel">
+    <h2>C3: Image Captioning (HF Inference: BLIP)</h2>
+    <p class="desc">Requires <code>HF_TOKEN</code> in environment. Upload any JPG/PNG image to generate a natural-language caption.</p>
+    <input type="file" id="C3-file" accept="image/*" />
+    <div class="actions">
+      <button onclick="runImage()">Generate Caption</button>
+    </div>
+    <pre id="C3-out">Ready.</pre>
+  </section>
+</main>
+
+<script>
+  let SAMPLES = null;
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  function renderGrid(id, cols, values) {
+    const grid = document.getElementById(id + '-grid');
+    grid.innerHTML = cols.map(c => `
+      <div>
+        <label>${c}</label>
+        <input type="number" step="any" data-col="${c}" value="${values[c] ?? 0}" />
+      </div>
+    `).join('');
+  }
+
+  function fillA1(kind) {
+    if (!SAMPLES) return;
+    renderGrid('A1', SAMPLES.A1.features, SAMPLES.A1[kind]);
+    document.getElementById('A1-out').textContent = `Loaded held-out ${kind} sample.`;
+  }
+
+  function fillSimple(id) {
+    if (!SAMPLES) return;
+    renderGrid(id, SAMPLES[id].features, SAMPLES[id].sample);
+    const note = id === 'A2' ? `True: ${SAMPLES.A2.true_mpa} MPa` : `True: ${SAMPLES.A3.true_class}`;
+    document.getElementById(id + '-out').textContent = `Loaded held-out test sample (${note}).`;
+  }
+
+  async function runFeatures(id, url) {
+    const out = document.getElementById(id + '-out');
+    const features = {};
+    document.querySelectorAll(`#${id}-grid input`).forEach(inp => {
+      features[inp.dataset.col] = parseFloat(inp.value || '0');
+    });
+    out.textContent = 'Running...';
+    const r = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({features}) });
+    out.textContent = JSON.stringify(await r.json(), null, 2);
+  }
+
+  async function runText(id, url) {
+    const out = document.getElementById(id + '-out');
+    const text = document.getElementById(id + '-text').value;
+    out.textContent = 'Running...';
+    const r = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text}) });
+    out.textContent = JSON.stringify(await r.json(), null, 2);
+  }
+
+  async function runImage() {
+    const out = document.getElementById('C3-out');
+    const file = document.getElementById('C3-file').files[0];
+    if (!file) { out.textContent = 'Please select an image first.'; return; }
+    out.textContent = 'Uploading & captioning...';
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/predict/c3', { method: 'POST', body: fd });
+    out.textContent = JSON.stringify(await r.json(), null, 2);
+  }
+
+  (async () => {
+    const [h, s] = await Promise.all([fetch('/api/health').then(r => r.json()), fetch('/api/samples').then(r => r.json())]);
+    SAMPLES = s;
+    fillA1('malignant');
+    fillSimple('A2');
+    fillSimple('A3');
+    const badge = document.getElementById('statusBadge');
+    badge.textContent = `Pool A/B: 6 models ready | Pool C HF_TOKEN: ${h.hf_token_configured ? 'Set' : 'Not set'}`;
+  })();
+</script>
+</body>
+</html>
